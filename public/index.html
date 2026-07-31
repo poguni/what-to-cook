@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>뭐 먹지? (WhatToCook)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" rel="stylesheet">
+<link rel="stylesheet" as="style" crossorigin
+  href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="brand-bar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          🍳
+          <span class="steam s1"></span>
+          <span class="steam s2"></span>
+          <span class="steam s3"></span>
+        </span>
+        <div class="brand-text">
+          <h1>뭐 먹지?</h1>
+          <p class="tagline">WhatToCook · 냉장고를 스캔하고, 오늘의 레시피를 만나보세요</p>
+        </div>
+      </div>
+    </header>
+
+    <aside class="sidebar">
+      <p class="eyebrow">MY KITCHEN</p>
+
+      <div class="field-group">
+        <label for="nickname">닉네임</label>
+        <div class="input-row">
+          <input type="text" id="nickname" placeholder="예: 지훈">
+          <button id="startProfile" class="btn btn-primary btn-sm">시작</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="profileSelect">기존 프로필로 전환</label>
+        <select id="profileSelect"><option value="">-- 선택 --</option></select>
+      </div>
+
+      <p id="profileStatus" class="status-text">아직 프로필이 없어요. 닉네임을 정하고 시작해보세요.</p>
+
+      <div class="stat-card">
+        <span class="stat-number" id="savedCount">0</span>
+        <span class="stat-label">저장한 레시피</span>
+      </div>
+
+      <div class="field-group">
+        <label for="userApiKey">OpenRouter API Key (선택)</label>
+        <input type="password" id="userApiKey" placeholder="sk-or-v1-..." autocomplete="off">
+        <p class="hint-text">이 브라우저 세션에서만 사용돼요. sessionStorage에만 저장되고 서버·파일 어디에도 저장되지 않으며, 탭을 닫으면 사라져요.</p>
+      </div>
+
+      <div class="field-group">
+        <button id="exportHtml" class="btn btn-ghost btn-block" disabled>📄 오늘의 결과 HTML로 저장</button>
+        <p id="exportStatus" class="status-text">레시피를 먼저 받아보세요.</p>
+      </div>
+
+      <div class="howto">
+        <p class="eyebrow">이렇게 사용해요</p>
+        <ol>
+          <li>냉장고 사진을 올려요</li>
+          <li>인식된 재료를 확인해요</li>
+          <li>레시피를 받고 저장해요</li>
+        </ol>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <p class="eyebrow">STEP 1 · 재료 스캔</p>
+      <h2>냉장고 속엔 뭐가 있을까요?</h2>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="냉장고 사진 업로드">
+        <img id="photoPreview" class="photo-preview" alt="" hidden>
+        <div class="dropzone-copy">
+          <span class="dropzone-icon">📷</span>
+          <p><strong>사진을 올리거나</strong> 이 영역에 끌어다 놓으세요</p>
+          <p class="dropzone-sub">모바일에서는 바로 촬영도 가능해요</p>
+        </div>
+      </div>
+      <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+      <p id="photoStatus" class="status-text"></p>
+
+      <div class="divider-label"><span>또는 재료를 직접 적어요</span></div>
+
+      <label for="ingredients" class="sr-only">재료 목록</label>
+      <textarea id="ingredients" placeholder="계란, 김치, 대파"></textarea>
+
+      <button id="submit" class="btn btn-primary btn-lg">오늘의 레시피 추천받기</button>
+      <p id="status" class="status-text"></p>
+    </main>
+
+    <section class="results">
+      <p class="eyebrow">오늘의 레시피</p>
+      <div id="intro" class="intro-text"></div>
+      <div id="recipeResults" class="recipe-grid">
+        <p class="empty-hint">재료를 입력하고 추천을 받으면 여기에 레시피 카드가 나타나요.</p>
+      </div>
+      <p id="saveStatus" class="status-text"></p>
+
+      <div class="divider-label"><span id="savedHeading">저장한 레시피</span></div>
+      <div id="savedList" class="recipe-grid">
+        <p class="empty-hint">프로필을 선택하면 저장된 레시피가 보여요.</p>
+      </div>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
