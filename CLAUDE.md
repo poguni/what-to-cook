@@ -15,24 +15,27 @@ storage; that version was archived (see below) when the app pivoted to static-on
 
 ## Repo layout
 
-- `docs/` — **this is the deployed site.** `index.html` + `style.css` + `app.js`, no build
-  step, no dependencies. GitHub Pages is configured to serve this folder directly. Any change
-  meant to reach production goes here.
+- **Repo root (`index.html`, `style.css`, `app.js`) — this is the deployed site.** No build
+  step, no dependencies. GitHub Pages is configured to serve the root of the branch directly
+  (not a `/docs` subfolder — GitHub Pages falls back to rendering `README.md` as the homepage
+  when it can't find an `index.html` at the folder it's told to serve, which is exactly the bug
+  that caused this layout change). Any change meant to reach production goes at the root next
+  to these three files.
 - `planning/` — PRD documents written during earlier development steps, kept for historical
   context. `Chef_PRD_Step3.md` (profiles/saved-recipe storage) describes a feature that was
   since removed — see the note at the top of that file.
 - `legacy-node-server/` — the earlier Node/Express version (`server.js`, `lib/store.js`,
   `package.json`, `.env`/`.env.example`) that proxied OpenRouter calls server-side and
   persisted profiles/recipes to local JSON files. Kept for reference only; not part of the
-  current deployment. Do not update it in lockstep with `docs/` unless the user explicitly
+  current deployment. Do not update it in lockstep with the root app unless the user explicitly
   asks to work on the self-hosted server path again.
 
-There is no build step, linter, or test suite. To preview `docs/` locally, serve it with any
-static file server, e.g. `npx serve docs`.
+There is no build step, linter, or test suite. To preview the site locally, serve the repo root
+with any static file server, e.g. `npx serve .`.
 
-## Architecture (docs/ — the live app)
+## Architecture (root — the live app)
 
-- `docs/app.js` calls OpenRouter's `chat/completions` endpoint **directly from the browser**
+- `app.js` calls OpenRouter's `chat/completions` endpoint **directly from the browser**
   (`OPENROUTER_URL`, `TEXT_MODEL`/`IMAGE_MODEL` constants — both default to
   `google/gemma-4-26b-a4b-it:free`). `callOpenRouter(model, messages)` handles the fetch, a
   retry (2 attempts, 3s delay) on HTTP 429, and throws on failure so callers can show a
@@ -73,10 +76,10 @@ static file server, e.g. `npx serve docs`.
 
 ## Deployment
 
-GitHub Pages, "Deploy from a branch", folder `/docs`. No secrets, no environment variables, no
-build — see `README.md` for exact steps. Any path referenced in `docs/index.html` (stylesheet,
-script) must be relative (no leading `/`), since project pages are served from a subpath
-(`https://user.github.io/repo/`), not the domain root.
+GitHub Pages, "Deploy from a branch", folder `/ (root)`. No secrets, no environment variables,
+no build — see `README.md` for exact steps. Paths referenced in `index.html` (stylesheet,
+script) must stay relative (no leading `/`) so the site still works if it's ever moved back
+under a subfolder or served at a project-pages subpath.
 
 ## Testing notes
 
@@ -89,4 +92,4 @@ script) must be relative (no leading `/`), since project pages are served from a
 - OpenRouter's `chat/completions` endpoint does not block direct browser-origin requests
   (verified via a live cross-origin `fetch` from a test page) — that's what makes the
   static/no-backend architecture possible at all. If OpenRouter ever changes that, the direct
-  client-side calls in `docs/app.js` would break and need a proxy again.
+  client-side calls in `app.js` would break and need a proxy again.

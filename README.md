@@ -14,19 +14,22 @@ GitHub Pages로 바로 배포할 수 있습니다.
 
 ## GitHub Pages로 배포하기
 
-이 저장소의 `docs/` 폴더가 곧 배포되는 사이트입니다.
+저장소 루트의 `index.html`이 곧 배포되는 사이트입니다.
 
 1. GitHub 저장소 **Settings → Pages**로 이동
 2. **Build and deployment → Source**: `Deploy from a branch`
-3. **Branch**: `main` (또는 기본 브랜치), **Folder**: `/docs`
+3. **Branch**: `main` (또는 기본 브랜치), **Folder**: `/ (root)`
 4. 저장하면 `https://<사용자명>.github.io/<저장소명>/` 주소로 몇 분 안에 배포됩니다.
 
-별도 빌드 과정이나 서버, 환경변수 설정이 필요 없습니다 — `docs/` 폴더 안의 정적 파일이 전부입니다.
+별도 빌드 과정이나 서버, 환경변수 설정이 필요 없습니다 — 루트의 정적 파일이 전부입니다.
+
+> GitHub Pages는 `index.html`이 없으면 `README.md`를 대신 홈페이지로 보여줍니다. `index.html`이
+> 루트에 있으면 항상 그게 우선이므로 README.md와 함께 있어도 문제없습니다.
 
 ## 폴더 구조
 
-- `docs/` — 실제 배포되는 정적 사이트 (`index.html`, `style.css`, `app.js`). OpenRouter 호출은
-  전부 이 안의 `app.js`에서 브라우저가 직접 수행합니다.
+- `index.html`, `style.css`, `app.js` — 실제 배포되는 정적 사이트. OpenRouter 호출은 전부
+  `app.js`에서 브라우저가 직접 수행합니다.
 - `planning/` — 개발 과정에서 작성한 PRD 문서와 초기 기획 메모
 - `legacy-node-server/` — 이전에 사용하던 Node.js/Express 버전(프로필 생성, 서버 측 레시피
   저장·조회 기능 포함). 서버가 있는 환경에서 직접 호스팅하고 싶을 때 참고용으로 남겨둔 것으로,
