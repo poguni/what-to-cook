@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>개발 리포트 · 뭐 먹지? (WhatToCook)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" rel="stylesheet">
+<link rel="stylesheet" as="style" crossorigin
+  href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<style>
+  :root {
+    --charcoal: #2b2420;
+    --charcoal-soft: #3a322c;
+    --cream: #fbf6ec;
+    --paper: #f1e9d8;
+    --tomato: #e1553b;
+    --tomato-dark: #c2402a;
+    --basil: #4c7a50;
+    --mustard: #e8a93a;
+    --ink: #2b2420;
+    --ink-soft: #5c5347;
+    --line: #e3d6be;
+    --font-display: 'Do Hyeon', 'Segoe UI', sans-serif;
+    --font-body: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--font-body);
+    color: var(--ink);
+    background: var(--cream);
+    -webkit-font-smoothing: antialiased;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: 100vh;
+  }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .toc { position: static; height: auto; }
+  }
+
+  /* ---------- TOC sidebar ---------- */
+  .toc {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: var(--charcoal);
+    color: var(--cream);
+    padding: 28px 22px;
+  }
+  .toc h2 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    color: var(--mustard);
+    font-size: 1.3rem;
+    margin: 0 0 4px;
+  }
+  .toc .sub {
+    font-size: 0.78rem;
+    color: rgba(251, 246, 236, 0.6);
+    margin: 0 0 20px;
+  }
+  .toc nav ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: toc-counter;
+  }
+  .toc nav > ol > li {
+    counter-increment: toc-counter;
+    margin-bottom: 6px;
+  }
+  .toc nav a {
+    display: block;
+    color: rgba(251, 246, 236, 0.82);
+    text-decoration: none;
+    font-size: 0.9rem;
+    padding: 6px 8px;
+    border-radius: 6px;
+    line-height: 1.4;
+  }
+  .toc nav > ol > li > a::before {
+    content: counter(toc-counter) ". ";
+    color: var(--mustard);
+    font-weight: 600;
+  }
+  .toc nav a:hover { background: rgba(251, 246, 236, 0.08); }
+  .toc nav a.active {
+    background: rgba(232, 169, 58, 0.16);
+    color: var(--mustard);
+  }
+  .toc nav ol ol {
+    list-style: none;
+    margin: 2px 0 6px;
+    padding-left: 14px;
+  }
+  .toc nav ol ol a {
+    font-size: 0.82rem;
+    color: rgba(251, 246, 236, 0.62);
+    padding: 4px 8px;
+  }
+  .toc nav ol ol a::before { content: '– '; color: rgba(251, 246, 236, 0.4); }
+
+  /* ---------- Main content ---------- */
+  main {
+    padding: 48px 56px 100px;
+    max-width: 780px;
+  }
+  main > header.page-head {
+    margin-bottom: 36px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  main > header.page-head h1 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 2.1rem;
+    color: var(--tomato-dark);
+    margin: 0 0 8px;
+  }
+  main > header.page-head p {
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+    margin: 4px 0;
+  }
+
+  section { margin-bottom: 44px; scroll-margin-top: 20px; }
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.5rem;
+    color: var(--ink);
+    border-left: 5px solid var(--tomato);
+    padding-left: 12px;
+    margin: 0 0 18px;
+    scroll-margin-top: 20px;
+  }
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.15rem;
+    color: var(--tomato-dark);
+    margin: 28px 0 10px;
+    scroll-margin-top: 20px;
+  }
+  p, li { line-height: 1.7; font-size: 0.96rem; }
+  p { margin: 0 0 12px; }
+  ul, ol { padding-left: 22px; margin: 0 0 14px; }
+  li { margin-bottom: 6px; }
+  strong { color: var(--tomato-dark); }
+  code {
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    background: var(--paper);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.86em;
+  }
+  pre {
+    background: var(--charcoal);
+    color: var(--cream);
+    padding: 16px 18px;
+    border-radius: 10px;
+    overflow-x: auto;
+    font-size: 0.84rem;
+    line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 20px;
+    font-size: 0.9rem;
+  }
+  th, td {
+    border: 1px solid var(--line);
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: var(--paper); font-family: var(--font-display); font-weight: 400; }
+
+  blockquote {
+    margin: 0 0 16px;
+    padding: 10px 16px;
+    background: var(--paper);
+    border-left: 4px dashed var(--mustard);
+    border-radius: 0 8px 8px 0;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+
+  hr { border: none; border-top: 1px solid var(--line); margin: 40px 0; }
+
+  a { color: var(--tomato-dark); }
+
+  .badge {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    padding: 2px 10px;
+    border: 1.5px dashed var(--tomato);
+    border-radius: 4px;
+    color: var(--tomato-dark);
+    background: rgba(225, 85, 59, 0.08);
+  }
+</style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="toc" id="toc">
+      <h2>🍳 개발 리포트</h2>
+      <p class="sub">뭐 먹지? (WhatToCook)</p>
+      <nav>
+        <ol>
+          <li><a href="#sec-1">프로젝트 개요</a></li>
+          <li><a href="#sec-2">개발 타임라인</a>
+            <ol>
+              <li><a href="#sec-2-1">초기 설정 (MVP)</a></li>
+              <li><a href="#sec-2-2">무료 모델 검증</a></li>
+              <li><a href="#sec-2-3">3단계 PRD 구현</a></li>
+              <li><a href="#sec-2-4">모델 통합</a></li>
+              <li><a href="#sec-2-5">칼로리·난이도 추가</a></li>
+              <li><a href="#sec-2-6">비주얼 리디자인</a></li>
+              <li><a href="#sec-2-7">UI 수정 + HTML 내보내기</a></li>
+              <li><a href="#sec-2-8">GitHub 배포 + BYOK</a></li>
+              <li><a href="#sec-2-9">앱 이름 변경</a></li>
+              <li><a href="#sec-2-10">정적 사이트 전환</a></li>
+              <li><a href="#sec-2-11">루트 배포 재정리</a></li>
+              <li><a href="#sec-2-12">기능 확장 5종</a></li>
+            </ol>
+          </li>
+          <li><a href="#sec-3">현재 아키텍처</a>
+            <ol>
+              <li><a href="#sec-3-1">폴더 구조</a></li>
+              <li><a href="#sec-3-2">프론트엔드 구성</a></li>
+              <li><a href="#sec-3-3">OpenRouter 연동</a></li>
+              <li><a href="#sec-3-4">레시피 파싱 로직</a></li>
+              <li><a href="#sec-3-5">디자인 시스템</a></li>
+            </ol>
+          </li>
+          <li><a href="#sec-4">주요 기술 결정</a></li>
+          <li><a href="#sec-5">발견·수정한 버그</a></li>
+          <li><a href="#sec-6">테스트 방법</a></li>
+          <li><a href="#sec-7">향후 업데이트 제안</a></li>
+        </ol>
+      </nav>
+    </aside>
+
+    <main>
+      <header class="page-head">
+        <h1>개발 리포트 — 뭐 먹지? (WhatToCook)</h1>
+        <p>최종 갱신: 2026-08-01</p>
+        <p>이 문서는 프로젝트가 어떻게, 왜 지금의 형태가 되었는지를 기록합니다. 앱을 다시 손볼
+          때 배경 맥락을 빠르게 되짚을 수 있도록, 새로운 변경이 생기면 이 문서에도 이어서
+          기록해주세요. (원본 소스는 같은 폴더의 <code>Development_Report.md</code>이며, 이
+          HTML은 그 내용을 사람이 읽기 좋게 옮긴 것입니다 — 내용을 바꿀 땐 두 파일을 함께
+          갱신해주세요.)</p>
+      </header>
+
+      <section id="sec-1">
+        <h2>1. 프로젝트 개요</h2>
+        <p>냉장고 사진을 올리면 AI가 재료를 인식하고, 그 재료로 만들 수 있는 요리를 예상
+          칼로리·난이도와 함께 추천해주는 웹앱입니다. 현재는 <strong>서버 없이 브라우저가
+          OpenRouter API를 직접 호출하는 순수 정적 사이트</strong>로, GitHub Pages에 그대로
+          배포되어 있습니다.</p>
+        <ul>
+          <li>사용된 LLM: <code>google/gemma-4-26b-a4b-it:free</code> (텍스트·이미지 인식
+            모두 동일 모델 사용)</li>
+          <li>프론트엔드: 순수 HTML/CSS/JS, 빌드 도구·프레임워크 없음</li>
+          <li>API 키: 방문자가 직접 입력, <code>sessionStorage</code>에만 보관 (BYOK 방식)</li>
+        </ul>
+      </section>
+
+      <section id="sec-2">
+        <h2>2. 개발 타임라인</h2>
+
+        <h3 id="sec-2-1">2.1 초기 설정 (MVP)</h3>
+        <p>빈 저장소에 <code>.env</code>(OpenRouter API 키)만 있는 상태에서 시작. <code>CLAUDE.md</code>를
+          먼저 만들고, 이후 "간단하게 만들 예정이니 브레인스토밍 없이 바로 구현" 방침에 따라
+          Node.js + Express + 정적 HTML 스택으로 최소 기능(재료 텍스트 입력 → 레시피 추천)을
+          즉시 구현했습니다.</p>
+
+        <h3 id="sec-2-2">2.2 OpenRouter 무료 모델 검증</h3>
+        <p>실제 API 키가 작동하는지 텍스트/이미지 두 무료 모델(<code>google/gemma-4-26b-a4b-it:free</code>,
+          <code>google/gemma-4-31b-it:free</code>)로 각각 테스트. 이미지 모델은 업스트림 공유
+          무료 풀에서 자주 <span class="badge">429</span>(레이트리밋)에 걸리는 것을
+          확인했습니다.</p>
+
+        <h3 id="sec-2-3">2.3 3단계 PRD 설계 및 구현</h3>
+        <p><code>docs/Chef_PRD_Step1~3.md</code>에 기록된 대로 3단계로 나눠 설계·구현:</p>
+        <ul>
+          <li><strong>Step 1</strong>: 냉장고 사진 업로드 → 비전 모델로 재료 인식
+            (<code>NONE</code> 응답으로 "식재료 없음" 케이스 처리)</li>
+          <li><strong>Step 2</strong>: 인식/입력된 재료로 레시피 2~3개 생성</li>
+          <li><strong>Step 3</strong>: 닉네임 기반 프로필 생성 + 레시피 저장(JSON 파일,
+            <code>data/users.json</code> / <code>data/recipes/&lt;userId&gt;.json</code>).
+            이 기능은 이후 2.10에서 서버를 제거하며 완전히 삭제되었고,
+            <code>legacy-node-server/</code>에만 남아있습니다.</li>
+        </ul>
+
+        <h3 id="sec-2-4">2.4 모델 통합 (레이트리밋 대응)</h3>
+        <p>이미지 인식 전용 모델(<code>gemma-4-31b-it:free</code>)이 자주 레이트리밋에
+          걸린다는 사용자 피드백에 따라, 텍스트·이미지 모델을 <strong>동일한 모델
+          (<code>gemma-4-26b-a4b-it:free</code>)</strong>로 통일. 이 모델이 비전 입력도 함께
+          처리할 수 있음을 확인 후 적용했습니다.</p>
+
+        <h3 id="sec-2-5">2.5 칼로리·난이도 기능 추가</h3>
+        <p>레시피 프롬프트에 "예상 칼로리(1인분 기준, kcal)"와 "만들기 난이도(쉬움/보통/어려움)"를
+          함께 요청하도록 프롬프트를 수정. 이는 이후 리디자인에서 "시장 가격표" 스타일 태그
+          (<code>market-tag</code>)로 시각화되는 핵심 요소가 되었습니다.</p>
+
+        <h3 id="sec-2-6">2.6 비주얼 리디자인</h3>
+        <p>프로토타입 느낌의 UI를 "부엌 칠판 + 레시피 카드" 콘셉트로 전면 개편:</p>
+        <ul>
+          <li><strong>색상</strong>: 차콜(다크 사이드바) + 크림/페이퍼(작업 공간) + 토마토·
+            바질·머스타드 포인트</li>
+          <li><strong>폰트</strong>: 처음엔 손글씨 느낌의 <code>Gaegu</code>를 시도했으나,
+            렌더링 테스트 중 특정 환경(Chromium headless)에서 한글 자모 간격이 불규칙하게
+            깨지는 문제를 발견해 <code>Do Hyeon</code>으로 교체. <strong><code>Do Hyeon</code>은
+            굵기 400 하나만 존재</strong> — 700(bold)을 요청하면 브라우저가 합성(faux) 볼드를
+            만들면서 다시 간격이 깨지므로, CSS에서 이 폰트를 쓰는 모든 곳은
+            <code>font-weight: 400</code>으로 고정되어 있습니다.</li>
+          <li><strong>레이아웃</strong>: 좌(프로필/설정) · 중(사진 업로드·재료 입력) · 우(레시피
+            결과) 3분할 그리드</li>
+          <li><strong>시그니처 요소</strong>: 칼로리·난이도를 점선 테두리의 "시장 가격표"
+            배지로 표시</li>
+          <li>Playwright로 헤드리스 스크린샷을 찍어가며 반복 검증 (CI 없이도 실제 렌더링
+            확인 가능)</li>
+        </ul>
+
+        <h3 id="sec-2-7">2.7 UI 수정 + HTML 내보내기</h3>
+        <ul>
+          <li>소제목(eyebrow) 글씨 크기 확대, 프로필 드롭다운 텍스트 대비 문제 수정(네이티브
+            select가 반투명 배경을 무시하는 문제 → 불투명 배경으로 교체)</li>
+          <li><strong>"오늘의 결과 HTML로 저장"</strong> 기능 추가: 업로드한 사진 + 인식된
+            재료 + 레시피 카드를 하나의 독립 실행 HTML 파일로 브라우저에서 바로 다운로드
+            (서버 왕복 없음)</li>
+          <li>레시피 파싱 중 발견한 버그 수정: 칼로리/난이도 줄을 제거할 때 키워드 앞의
+            불릿/볼드 마크다운 기호가 잔여물로 남는 문제 → 줄 전체를 매치하도록 정규식
+            재작성</li>
+        </ul>
+
+        <h3 id="sec-2-8">2.8 GitHub 배포 준비 + BYOK 보안 모델</h3>
+        <ul>
+          <li><code>.gitignore</code> 보강, <code>.env.example</code> 추가, 커밋된 파일에
+            실제 키가 새어나가지 않았는지 스캔</li>
+          <li><strong>BYOK(Bring Your Own Key)</strong> 도입: 사이드바에 OpenRouter API 키
+            입력창 추가. 처음에는 "서버가 요청마다 헤더로 받은 키를 그 요청 한 번에만 쓰고
+            버리는" 프록시 구조로 구현 — 서버에 로그/디스크 기록 없이 요청을 중계</li>
+          <li>키는 <code>sessionStorage</code>에만 저장, 탭을 닫으면 사라짐 (새로고침에는
+            유지되는 것이 <code>sessionStorage</code>의 정상 동작이라는 점을 사용자에게
+            설명)</li>
+        </ul>
+
+        <h3 id="sec-2-9">2.9 앱 이름 변경</h3>
+        <p>"Chef &amp; My Fridge"라는 이름이 동명의 TV 프로그램("냉장고를 부탁해")과 겹친다는
+          문제로 개명. 한글/영어 이름 후보를 각각 제시했고, 사용자가
+          <strong>"뭐 먹지? (WhatToCook)"</strong>을 선택. HTML 타이틀, 브랜드 표기, 내보내기
+          파일명(<code>Chef-and-My-Fridge_날짜.html</code> → <code>WhatToCook_날짜.html</code>),
+          <code>package.json</code> 이름, <code>CLAUDE.md</code>/PRD 문서 전체를 갱신했습니다.</p>
+
+        <h3 id="sec-2-10">2.10 정적 사이트 전환 (GitHub Pages)</h3>
+        <p>배포 방법을 논의하며:</p>
+        <ol>
+          <li>GitHub Pages는 정적 파일만 서빙하므로 Node 서버가 필요한 지금 구조로는 배포
+            불가능함을 확인</li>
+          <li>Vercel도 검토했으나, 서버리스 함수는 로컬 파일시스템이 요청마다 초기화되어
+            Step 3(프로필/레시피 저장)의 JSON 파일 저장이 깨지는 문제 확인</li>
+          <li><strong>결정적 테스트</strong>: OpenRouter의 <code>chat/completions</code>
+            엔드포인트가 브라우저에서의 직접 교차 출처(cross-origin) 요청을 CORS로 막지
+            않는다는 것을 실제 fetch 호출로 검증</li>
+          <li>이에 따라 사용자가 "프로필 기능은 없어도 되니 GitHub Pages로 배포되게 구조를
+            바꿔달라"고 결정 → 서버(<code>server.js</code>, <code>lib/store.js</code>)를
+            걷어내고, <code>app.js</code>가 OpenRouter를 <strong>브라우저에서 직접</strong>
+            호출하도록 재작성. 프로필 생성/전환, 서버 저장 레시피 목록, 개별 저장 버튼을 모두
+            제거</li>
+          <li>기존 Node 서버 버전은 삭제 대신 <code>legacy-node-server/</code>로 보관, 기존
+            PRD 문서는 <code>planning/</code>(이후 2.11에서 다시 <code>docs/</code>로 이름이
+            바뀜)으로 이동</li>
+        </ol>
+
+        <h3 id="sec-2-11">2.11 루트 배포 구조로 재정리</h3>
+        <p>처음에는 정적 사이트 파일을 <code>docs/</code> 폴더에 두고 GitHub Pages를 "Deploy
+          from a branch → /docs"로 설정하는 방식을 택했습니다. 그런데 배포 후 접속하면
+          <code>README.md</code> 내용이 대신 표시되는 문제가 발생 — GitHub Pages는 서빙 대상
+          폴더에 <code>index.html</code>이 없으면 <code>README.md</code>를 홈페이지로 자동
+          렌더링하는데, 당시 <code>index.html</code>이 <code>docs/</code> 안에 있어서 루트에서
+          찾지 못한 것이 원인이었습니다. (당시 저장소 최상위 <code>.gitignore</code>에
+          <code>docs/</code> 규칙이 남아있어 애초에 커밋도 안 되고 있었던 문제도 함께 발견해
+          수정했습니다.)</p>
+        <p>이에 따라 <code>index.html</code>/<code>style.css</code>/<code>app.js</code>를
+          <strong>저장소 루트</strong>로 이동하고, GitHub Pages 설정도 "Folder: / (root)"로
+          안내하도록 변경. <code>docs/</code> 폴더가 비게 되면서, 그 자리에 PRD 문서 등 프로젝트
+          문서를 담는 <code>planning/</code> 폴더를 다시 <code>docs/</code>로 옮겨 정리했습니다
+          (지금 이 문서가 있는 바로 그 폴더입니다).</p>
+
+        <h3 id="sec-2-12">2.12 기능 확장: 찜하기·이미지 압축·재시도·다크모드·수량 인식</h3>
+        <p>서버 없는 정적 사이트 구조를 유지한 채, 이전 리포트의 "향후 업데이트 제안" 8개 중
+          5개를 한 번에 구현했습니다:</p>
+        <ul>
+          <li><strong>찜한 레시피 목록</strong>: <code>localStorage</code>
+            (<code>chefFavoriteRecipes</code>)에 저장하는 클라이언트 전용 즐겨찾기. 레시피
+            카드마다 🤍/❤️ 토글 버튼을 추가했고, 사이드바에 목록(제목·삭제 버튼)과 개수를
+            표시. 항목을 클릭하면 모달로 전체 내용(태그·본문)을 다시 볼 수 있습니다. API 키와
+            달리 즐겨찾기는 민감 정보가 아니므로 <code>sessionStorage</code>가 아닌
+            <code>localStorage</code>를 의도적으로 사용해 새로고침/재방문에도 남도록
+            했습니다.</li>
+          <li><strong>사진 업로드 전 클라이언트 압축</strong>: <code>compressImage()</code>가
+            <code>&lt;canvas&gt;</code>로 긴 변 1280px 초과 시 리사이즈하고 JPEG 품질 0.82로
+            재인코딩합니다. OpenRouter 호출과 미리보기·HTML 내보내기 모두 압축된 데이터 URL을
+            사용하므로, 휴대폰 카메라의 원본 대용량 사진도 요청 크기가 크게 줄어듭니다.</li>
+          <li><strong>실패 시 재시도 버튼</strong>: 사진 인식(<code>#photoRetryBtn</code>)과
+            레시피 생성(<code>#retrySubmitBtn</code>) 각각에 실패 시에만 나타나는 재시도
+            버튼을 추가. 마지막으로 시도한 파일/재료를 기억해뒀다가 그대로 다시 호출합니다.</li>
+          <li><strong>다크/라이트 모드 토글</strong>: 브랜드 바 우측의 원형 버튼으로 전환하며,
+            선택값은 <code>localStorage</code>(<code>chefTheme</code>)에 저장되어 재방문 시
+            유지됩니다. 최초 방문 시에는 <code>prefers-color-scheme</code>을 따릅니다. 사이드바/
+            브랜드 바는 원래부터 항상 어두운 "차콜" 크롬이었기 때문에, 토글은 크롬이 아닌
+            워크스페이스·결과 패널·카드 배경(<code>--cream</code>/<code>--paper</code>/
+            <code>--ink</code> 등)에만 적용됩니다 — 이 둘을 분리하기 위해 사이드바 텍스트색을
+            고정값 <code>--chrome-text</code>로 따로 뺐습니다.</li>
+          <li><strong>재료 수량 인식</strong>: 이미지 인식 프롬프트가 "식재료 이름과 대략적인
+            수량(예: 계란 3개, 우유 200ml)"을 함께 요청하도록 변경. 레시피 프롬프트에도 "수량이
+            적혀 있으면 그 수량을 고려해서 현실적인 분량으로 추천"하라는 지시를 추가해, 인식된
+            수량이 실제로 추천 결과에 반영되게 했습니다.</li>
+        </ul>
+        <p>Playwright로 OpenRouter 응답을 모킹(성공/429/500 각각)한 엔드투엔드 테스트를 작성해
+          다크모드 전환, 실패→재시도→성공 흐름, 찜하기 추가/제거/새로고침 후 유지, 사진 압축 후
+          인식까지 전부 스크린샷으로 검증했습니다. 이 과정에서 <code>hidden</code> 속성을 가진
+          모달이 CSS <code>.modal-overlay { display: flex }</code>에 밀려 클릭을 계속 가로채는
+          문제를 발견해 <code>.modal-overlay[hidden] { display: none; }</code>를 명시적으로
+          추가해 고쳤습니다 (author 스타일이 동일 특이도의 UA <code>[hidden]</code> 규칙을 항상
+          이기기 때문에 생기는 문제).</p>
+      </section>
+
+      <section id="sec-3">
+        <h2>3. 현재 아키텍처</h2>
+
+        <h3 id="sec-3-1">3.1 폴더 구조</h3>
+<pre><code>/
+├── index.html          # 배포되는 사이트 (GitHub Pages 루트)
+├── style.css
+├── app.js
+├── README.md
+├── CLAUDE.md
+├── .gitignore
+├── docs/                       # 프로젝트 문서 (배포 대상 아님)
+│   ├── Chef_PRD_Step1.md
+│   ├── Chef_PRD_Step2.md
+│   ├── Chef_PRD_Step3.md       # 프로필/저장 기능 PRD — 현재는 제거된 기능
+│   ├── 냉장고를 부탁해(Chef &amp; My Fridge).txt
+│   ├── Development_Report.md   # 원본 문서
+│   └── Development_Report.html # 이 문서
+└── legacy-node-server/         # 예전 Node/Express 버전 (참고용, 미사용)
+    ├── server.js
+    ├── lib/store.js
+    ├── package.json / package-lock.json
+    └── .env.example</code></pre>
+
+        <h3 id="sec-3-2">3.2 프론트엔드 구성</h3>
+        <ul>
+          <li><code>index.html</code> — 구조만 담당. 3분할 레이아웃(<code>app-shell</code>
+            CSS 그리드): 왼쪽 사이드바(API 키 입력, HTML 내보내기 버튼, 찜한 레시피 목록,
+            사용법), 가운데 워크스페이스(사진 드롭존 + 재료 입력창 + 추천 버튼 + 각각의 재시도
+            버튼), 오른쪽 결과 패널(레시피 카드), 브랜드 바 우측의 다크/라이트 토글 버튼, 찜한
+            레시피 상세보기 모달.</li>
+          <li><code>style.css</code> — 디자인 토큰(<code>:root</code> 변수)과 컴포넌트 스타일.
+            980px 이하에서 1열로 반응형 전환. <code>:root[data-theme="dark"]</code>에서
+            <code>--cream</code>/<code>--paper</code>/<code>--ink</code>/<code>--ink-soft</code>/
+            <code>--line</code>을 재정의해 다크 모드를 구현.</li>
+          <li><code>app.js</code> — 전체 로직: OpenRouter 호출, 레시피 파싱/렌더링, 사진 업로드
+            (압축 포함), HTML 내보내기, 찜한 레시피(<code>localStorage</code>), 테마 토글
+            (<code>localStorage</code>), 재시도 버튼.</li>
+        </ul>
+
+        <h3 id="sec-3-3">3.3 OpenRouter 연동 (브라우저 직접 호출)</h3>
+        <p><code>app.js</code>의 <code>callOpenRouter(model, messages)</code>가
+          <code>https://openrouter.ai/api/v1/chat/completions</code>를 <strong>브라우저에서
+          직접</strong> <code>fetch</code> — 서버를 거치지 않습니다.</p>
+        <ul>
+          <li>모델: <code>TEXT_MODEL</code>, <code>IMAGE_MODEL</code> 상수 (둘 다
+            <code>google/gemma-4-26b-a4b-it:free</code>)</li>
+          <li>API 키: <code>getUserApiKey()</code>가 <code>sessionStorage</code>
+            (<code>chefUserOpenRouterKey</code>)에서 읽음. 키가 없으면 요청 전에 바로 에러
+            처리(<code>NO_API_KEY</code>)</li>
+          <li>429(레이트리밋) 발생 시 3초 뒤 최대 2회 재시도</li>
+          <li>에러는 <code>friendlyErrorMessage()</code>로 사람이 읽을 수 있는 문구로 변환
+            (401=키 오류, 429=제한, 그 외=일반 오류)</li>
+        </ul>
+
+        <h3 id="sec-3-4">3.4 레시피 파싱 로직</h3>
+        <p>OpenRouter는 레시피 2~3개를 하나의 자유 텍스트로 반환합니다. <code>app.js</code>가
+          이를 파싱해 카드로 분리합니다:</p>
+        <ol>
+          <li><code>parseRecipeResponse(raw)</code> — <code>### N. 제목</code> 형식의 줄을
+            기준으로 텍스트를 나눔. 이 형식을 못 찾으면 전체를 카드 1개로 처리(우아한 실패)</li>
+          <li><code>extractRecipeMeta(chunk)</code> — 각 조각에서 제목/칼로리/난이도 줄을
+            뽑아내고 본문에서 제거. "칼로리"/"난이도" 키워드가 줄 어디에 있든 매치되도록
+            정규식을 작성했음 (모델이 "예상 칼로리:", "만들기 난이도:" 등 라벨을 매번 다르게
+            쓰기 때문)</li>
+          <li><code>renderMarkdownLite(text)</code> — <code>escapeHtml()</code>로 먼저
+            이스케이프한 뒤, <code>**bold**</code>/목록/제목 같은 제한된 마크다운 패턴만
+            안전하게 다시 HTML 태그로 변환 (XSS 방지: 모델 응답에 실제 HTML이 섞여 있어도
+            절대 그대로 삽입되지 않음)</li>
+        </ol>
+
+        <h3 id="sec-3-5">3.5 디자인 시스템</h3>
+        <ul>
+          <li><strong>색상</strong>: 차콜(<code>--charcoal</code>), 크림(<code>--cream</code>),
+            페이퍼(<code>--paper</code>), 토마토(<code>--tomato</code>), 바질(<code>--basil</code>),
+            머스타드(<code>--mustard</code>)</li>
+          <li><strong>폰트</strong>: 제목/소제목 = <code>Do Hyeon</code>(Google Fonts, 400
+            고정), 본문 = <code>Pretendard Variable</code>(jsDelivr CDN)</li>
+          <li><strong>시그니처 요소</strong>: 칼로리(🔥)·난이도(👩‍🍳) "시장 가격표" 배지
+            (<code>market-tag</code>, 점선 테두리, 살짝 회전된 스타일)</li>
+          <li><strong>다크/라이트 모드</strong>: 사이드바·브랜드 바는 항상 어두운 차콜 크롬을
+            유지하고, 워크스페이스·결과 패널·카드만 토글에 따라 밝고 어두운 배색을 전환</li>
+        </ul>
+      </section>
+
+      <section id="sec-4">
+        <h2>4. 주요 기술 결정과 이유</h2>
+        <table>
+          <thead><tr><th>결정</th><th>이유</th></tr></thead>
+          <tbody>
+            <tr><td>텍스트/이미지 모델을 하나로 통일</td><td>비전 전용 무료 모델이 공유
+              레이트리밋에 자주 걸려서, 상대적으로 안정적인 모델 하나로 합침</td></tr>
+            <tr><td><code>Gaegu</code> → <code>Do Hyeon</code> 폰트 교체</td><td>렌더링
+              테스트에서 <code>Gaegu</code>가 한글 자모 간격을 불규칙하게 깨뜨리는 것을
+              발견</td></tr>
+            <tr><td>서버 프록시 → 브라우저 직접 호출</td><td>GitHub Pages 배포를 위해 백엔드
+              자체를 없애야 했고, OpenRouter가 CORS를 막지 않는다는 것을 실측으로 확인해
+              가능해짐</td></tr>
+            <tr><td>API 키를 <code>sessionStorage</code>에만 저장</td><td>서버가 없는 구조에서
+              키가 유일하게 남는 곳이 브라우저이므로, 가장 휘발성이 높은 저장소를 선택해
+              유출 위험 최소화</td></tr>
+            <tr><td>프로필/서버 저장 기능 제거</td><td>서버가 사라지면서 로컬 파일 저장이
+              불가능해졌고, 사용자도 "HTML로 저장하면 충분하다"고 판단</td></tr>
+            <tr><td><code>legacy-node-server/</code>는 삭제 대신 보관</td><td>git 히스토리가
+              있어 복구는 가능하지만, 나중에 서버 기반 기능(동기화 등)이 다시 필요할 때 바로
+              참고할 수 있도록</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="sec-5">
+        <h2>5. 발견하고 수정한 버그</h2>
+        <ul>
+          <li><strong>레시피 카드에 <code>**</code> 잔여물</strong>: 칼로리/난이도 줄을 지울 때
+            키워드 이후 텍스트만 지우고 앞의 불릿/볼드 마크다운 기호를 남기던 문제 → 줄 전체를
+            매치하도록 정규식 수정</li>
+          <li><strong>난이도 배지가 가끔 안 뜨는 문제</strong>: "만들기 난이도:"처럼 키워드 앞에
+            실제 단어가 붙어있으면 정규식이 못 잡던 문제 → 접두사 제약을 없애고 키워드 기준으로
+            유연하게 매치</li>
+          <li><strong>XSS 위험</strong>: 레시피 본문/닉네임을 이스케이프 없이
+            <code>innerHTML</code>에 삽입하던 부분 → 전부 <code>escapeHtml()</code> 경유하도록
+            수정</li>
+          <li><strong><code>.gitignore</code>의 <code>docs/</code> 규칙</strong>: 정적 사이트를
+            <code>docs/</code>에 두려던 시점에 이미 <code>.gitignore</code>에 있던
+            <code>docs/</code> 규칙 때문에 배포 폴더 전체가 커밋에서 빠지고 있었음 → 규칙
+            제거</li>
+          <li><strong>GitHub Pages가 README.md를 보여주는 문제</strong>: <code>index.html</code>이
+            배포 대상 폴더에 없어서 발생 → 사이트 파일을 저장소 루트로 이동</li>
+        </ul>
+      </section>
+
+      <section id="sec-6">
+        <h2>6. 테스트 방법</h2>
+        <p>이 프로젝트에는 자동화된 테스트 스위트가 없습니다. 대신:</p>
+        <ul>
+          <li><strong>API 동작 확인</strong>: <code>curl</code>/Node <code>fetch</code> 한
+            줄로 OpenRouter 응답을 직접 확인 (Git Bash에서 한글 인자를 다루는
+            <code>curl -d</code>는 인코딩이 깨질 수 있어 Node <code>fetch</code>를 선호)</li>
+          <li><strong>UI/시각적 확인</strong>: Playwright(<code>npx playwright install
+            chromium</code>)로 헤드리스 스크린샷을 찍어 레이아웃·폰트 렌더링을 확인. 실제
+            사용자 플로우(키 입력 → 사진 업로드 → 레시피 생성 → HTML 내보내기)도 Playwright로
+            엔드투엔드 자동화해 검증</li>
+          <li><strong>정적 사이트 프리뷰</strong>: <code>npx serve .</code>로 저장소 루트를
+            로컬에서 정적 서빙해 GitHub Pages와 동일한 조건으로 테스트</li>
+        </ul>
+      </section>
+
+      <section id="sec-7">
+        <h2>7. 향후 업데이트 제안</h2>
+        <p>2.12에서 구현 완료: <s>클라이언트 전용 찜한 레시피 목록</s>, <s>사진 업로드 전
+          클라이언트 압축</s>, <s>실패 시 재시도 버튼</s>, <s>다크/라이트 모드 토글</s>,
+          <s>재료 수량 인식</s>. 남은 항목은 다음과 같습니다 (지금 구조 — 서버 없는 정적 사이트,
+          BYOK — 를 유지한다는 전제).</p>
+        <ol>
+          <li><strong>모델 선택 옵션</strong> — 지금은 무료 모델 하나로 고정돼 있는데, 사용자가
+            유료 API 키를 쓰는 경우 더 성능 좋은 모델(예: <code>openai/gpt-4o-mini</code>,
+            <code>anthropic/claude-3.5-haiku</code> 등)을 직접 고를 수 있게 드롭다운을
+            추가하면 활용도가 높아집니다.</li>
+          <li><strong>PWA(홈 화면 추가) 지원</strong> — <code>manifest.json</code>과 최소한의
+            서비스워커만 추가해도 모바일에서 "홈 화면에 추가"가 가능해져, 앱처럼 아이콘으로
+            실행할 수 있습니다.</li>
+          <li><strong>영어 UI 지원</strong> — 포트폴리오에 영어로 소개할 계획이 있다면, 텍스트를
+            <code>data-i18n</code> 속성 + 간단한 사전(dictionary) JS로 분리해 한/영 토글을
+            추가하는 것도 고려할 만합니다.</li>
+        </ol>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Lightweight scroll-spy: highlight the TOC link for the section nearest
+    // the top of the viewport. Purely cosmetic — safe to delete without
+    // affecting navigation (anchor links still work with it removed).
+    const sections = [...document.querySelectorAll('main section, main h3[id]')];
+    const links = [...document.querySelectorAll('.toc nav a')];
+
+    function setActive() {
+      let currentId = sections[0]?.id;
+      for (const el of sections) {
+        if (el.getBoundingClientRect().top - 80 <= 0) currentId = el.id;
+      }
+      links.forEach((a) => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + currentId);
+      });
+    }
+
+    document.addEventListener('scroll', setActive, { passive: true });
+    setActive();
+  </script>
+</body>
+</html>

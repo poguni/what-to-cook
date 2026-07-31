@@ -15,8 +15,48 @@ const exportHtmlBtn = document.getElementById('exportHtml');
 const exportStatusEl = document.getElementById('exportStatus');
 const userApiKeyEl = document.getElementById('userApiKey');
 
+const themeToggleBtn = document.getElementById('themeToggle');
+const photoRetryBtn = document.getElementById('photoRetryBtn');
+const retrySubmitBtn = document.getElementById('retrySubmitBtn');
+
+const favoritesCountEl = document.getElementById('favoritesCount');
+const favoritesListEl = document.getElementById('favoritesList');
+const favoriteModalEl = document.getElementById('favoriteModal');
+const favoriteModalTitleEl = document.getElementById('favoriteModalTitle');
+const favoriteModalTagsEl = document.getElementById('favoriteModalTags');
+const favoriteModalBodyEl = document.getElementById('favoriteModalBody');
+const favoriteModalCloseEl = document.getElementById('favoriteModalClose');
+
 let lastIngredients = [];
 let lastIntro = '';
+let currentRecipes = [];
+let lastPhotoFile = null;
+
+// ---------- Theme (dark/light) ----------
+// Purely cosmetic preference — fine to keep in localStorage (unlike the
+// OpenRouter API key, which must stay sessionStorage-only).
+const THEME_KEY = 'chefTheme';
+
+function getInitialTheme() {
+  const saved = localStorage.getItem(THEME_KEY);
+  if (saved === 'dark' || saved === 'light') return saved;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  themeToggleBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+  themeToggleBtn.setAttribute('aria-label', theme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환');
+}
+
+let currentTheme = getInitialTheme();
+applyTheme(currentTheme);
+
+themeToggleBtn.addEventListener('click', () => {
+  currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem(THEME_KEY, currentTheme);
+  applyTheme(currentTheme);
+});
 
 // ---------- OpenRouter (called directly from the browser — no backend) ----------
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
@@ -24,10 +64,10 @@ const TEXT_MODEL = 'google/gemma-4-26b-a4b-it:free';
 const IMAGE_MODEL = 'google/gemma-4-26b-a4b-it:free';
 
 const RECIPE_PROMPT = (ingredients) =>
-  `다음 냉장고 재료로 만들 수 있는 요리 레시피를 2~3개 추천해줘. 각 레시피마다 요리 이름, 필요한 재료, 조리 순서, 예상 칼로리(1인분 기준, kcal), 만들기 난이도(쉬움/보통/어려움 중 하나)를 알려줘.\n\n재료: ${ingredients.join(', ')}`;
+  `다음 냉장고 재료로 만들 수 있는 요리 레시피를 2~3개 추천해줘. 재료 뒤에 수량이 적혀 있으면 그 수량을 고려해서 현실적인 분량으로 추천해줘. 각 레시피마다 요리 이름, 필요한 재료, 조리 순서, 예상 칼로리(1인분 기준, kcal), 만들기 난이도(쉬움/보통/어려움 중 하나)를 알려줘.\n\n재료: ${ingredients.join(', ')}`;
 
 const IMAGE_PROMPT =
-  '이 사진은 냉장고 또는 식재료 사진이야. 사진에 보이는 식재료 이름만 쉼표(,)로 구분해서 나열해줘. 설명이나 다른 문장은 붙이지 마. 식재료가 전혀 보이지 않으면 다른 말 없이 정확히 NONE 이라고만 답해줘.';
+  '이 사진은 냉장고 또는 식재료 사진이야. 사진에 보이는 식재료 이름과 대략적인 수량(예: 계란 3개, 우유 200ml, 대파 1대)을 함께 쉼표(,)로 구분해서 나열해줘. 수량을 정확히 알 수 없으면 이름만 적어도 돼. 설명이나 다른 문장은 붙이지 마. 식재료가 전혀 보이지 않으면 다른 말 없이 정확히 NONE 이라고만 답해줘.';
 
 // ---------- User-supplied OpenRouter API key ----------
 // Kept in sessionStorage only (never localStorage, never sent to any server —
@@ -226,30 +266,128 @@ function tagRowHtml(calorie, difficulty) {
   return `<div class="tag-row">${calTag}${diffTag}</div>`;
 }
 
+// ---------- Favorites (client-only, saved to localStorage) ----------
+const FAVORITES_KEY = 'chefFavoriteRecipes';
+
+function loadFavorites() {
+  try {
+    return JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function saveFavorites() {
+  localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+}
+
+let favorites = loadFavorites();
+
+function findFavoriteIndex(recipe) {
+  return favorites.findIndex((f) => f.title === recipe.title && f.body === recipe.body);
+}
+
+function isFavorited(recipe) {
+  return findFavoriteIndex(recipe) >= 0;
+}
+
+function toggleFavorite(recipe) {
+  const idx = findFavoriteIndex(recipe);
+  if (idx >= 0) {
+    favorites.splice(idx, 1);
+  } else {
+    favorites.unshift({ ...recipe, savedAt: Date.now() });
+  }
+  saveFavorites();
+  renderFavoritesList();
+}
+
+function renderFavoritesList() {
+  favoritesCountEl.textContent = `(${favorites.length})`;
+
+  if (favorites.length === 0) {
+    favoritesListEl.innerHTML = '<li class="favorites-empty">아직 찜한 레시피가 없어요.</li>';
+    return;
+  }
+
+  favoritesListEl.innerHTML = favorites.map((f, i) => `
+    <li class="favorite-item">
+      <button class="favorite-view" type="button" data-index="${i}">${escapeHtml(f.title)}</button>
+      <button class="favorite-remove" type="button" data-index="${i}" aria-label="찜 목록에서 삭제">✕</button>
+    </li>
+  `).join('');
+}
+
+function openFavoriteModal(recipe) {
+  favoriteModalTitleEl.textContent = recipe.title;
+  favoriteModalTagsEl.innerHTML = tagRowHtml(recipe.calorie, recipe.difficulty);
+  favoriteModalBodyEl.innerHTML = renderMarkdownLite(recipe.body);
+  favoriteModalEl.hidden = false;
+}
+
+function closeFavoriteModal() {
+  favoriteModalEl.hidden = true;
+}
+
+favoritesListEl.addEventListener('click', (e) => {
+  const viewBtn = e.target.closest('.favorite-view');
+  if (viewBtn) {
+    openFavoriteModal(favorites[Number(viewBtn.dataset.index)]);
+    return;
+  }
+  const removeBtn = e.target.closest('.favorite-remove');
+  if (removeBtn) {
+    favorites.splice(Number(removeBtn.dataset.index), 1);
+    saveFavorites();
+    renderFavoritesList();
+  }
+});
+
+favoriteModalCloseEl.addEventListener('click', closeFavoriteModal);
+favoriteModalEl.addEventListener('click', (e) => {
+  if (e.target === favoriteModalEl) closeFavoriteModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !favoriteModalEl.hidden) closeFavoriteModal();
+});
+
+renderFavoritesList();
+
 // ---------- Current recipe results ----------
 function renderRecipeResults(raw) {
   const { intro, recipes } = parseRecipeResponse(raw);
   lastIntro = intro;
+  currentRecipes = recipes;
 
   introEl.textContent = intro;
 
-  recipeResultsEl.innerHTML = recipes.map((r) => `
+  recipeResultsEl.innerHTML = recipes.map((r, i) => `
     <article class="recipe-card">
-      <h3>${escapeHtml(r.title)}</h3>
+      <div class="recipe-card-head">
+        <h3>${escapeHtml(r.title)}</h3>
+        <button class="favorite-btn" type="button" data-index="${i}" aria-label="찜하기">${isFavorited(r) ? '❤️' : '🤍'}</button>
+      </div>
       ${tagRowHtml(r.calorie, r.difficulty)}
       <div class="recipe-body">${renderMarkdownLite(r.body)}</div>
     </article>
   `).join('');
 
-  recipeResultsEl.dataset.recipes = JSON.stringify(recipes);
-
   exportHtmlBtn.disabled = recipes.length === 0;
   exportStatusEl.textContent = recipes.length === 0 ? '레시피를 먼저 받아보세요.' : '';
 }
 
+recipeResultsEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('.favorite-btn');
+  if (!btn) return;
+  const recipe = currentRecipes[Number(btn.dataset.index)];
+  if (!recipe) return;
+  toggleFavorite(recipe);
+  btn.textContent = isFavorited(recipe) ? '❤️' : '🤍';
+});
+
 // ---------- Export current result as a standalone HTML file ----------
 function buildExportHtml() {
-  const recipes = JSON.parse(recipeResultsEl.dataset.recipes || '[]');
+  const recipes = currentRecipes;
   const photoSrc = photoPreview.hidden ? null : photoPreview.src;
   const ingredientsText = lastIngredients.join(', ');
   const dateStr = new Date().toLocaleString('ko-KR');
@@ -327,8 +465,7 @@ function buildExportHtml() {
 }
 
 exportHtmlBtn.addEventListener('click', () => {
-  const recipes = JSON.parse(recipeResultsEl.dataset.recipes || '[]');
-  if (recipes.length === 0) {
+  if (currentRecipes.length === 0) {
     exportStatusEl.textContent = '레시피를 먼저 받아보세요.';
     return;
   }
@@ -363,6 +500,34 @@ function readFileAsDataUrl(file) {
   });
 }
 
+// Downscales/re-encodes the photo client-side before it's sent to OpenRouter
+// or embedded in the HTML export — fridge photos from phone cameras are
+// often several MB, and the model only needs enough resolution to read labels.
+function compressImage(dataUrl, { maxDim = 1280, quality = 0.82 } = {}) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round(height * (maxDim / width));
+          width = maxDim;
+        } else {
+          width = Math.round(width * (maxDim / height));
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = reject;
+    img.src = dataUrl;
+  });
+}
+
 async function handlePhotoFile(file) {
   if (!file.type.startsWith('image/')) {
     photoStatusEl.textContent = '이미지 파일만 업로드할 수 있어요.';
@@ -374,12 +539,17 @@ async function handlePhotoFile(file) {
     return;
   }
 
-  photoStatusEl.textContent = '사진에서 재료를 인식하는 중...';
+  lastPhotoFile = file;
+  photoRetryBtn.hidden = true;
+  photoStatusEl.textContent = '사진을 준비하는 중...';
 
   try {
-    const dataUrl = await readFileAsDataUrl(file);
+    const rawDataUrl = await readFileAsDataUrl(file);
+    const dataUrl = await compressImage(rawDataUrl);
     photoPreview.src = dataUrl;
     photoPreview.hidden = false;
+
+    photoStatusEl.textContent = '사진에서 재료를 인식하는 중...';
 
     const data = await callOpenRouter(IMAGE_MODEL, [
       {
@@ -405,8 +575,13 @@ async function handlePhotoFile(file) {
     photoStatusEl.textContent = `${ingredients.length}개 재료를 인식했어요. 필요하면 수정 후 추천받으세요.`;
   } catch (err) {
     photoStatusEl.textContent = friendlyErrorMessage(err);
+    photoRetryBtn.hidden = false;
   }
 }
+
+photoRetryBtn.addEventListener('click', () => {
+  if (lastPhotoFile) handlePhotoFile(lastPhotoFile);
+});
 
 dropzone.addEventListener('click', () => photoInput.click());
 dropzone.addEventListener('keydown', (e) => {
@@ -452,10 +627,11 @@ submitBtn.addEventListener('click', async () => {
   }
 
   submitBtn.disabled = true;
+  retrySubmitBtn.hidden = true;
   statusEl.textContent = '레시피를 생각하는 중...';
   introEl.textContent = '';
   recipeResultsEl.innerHTML = '<p class="empty-hint">레시피를 만들고 있어요...</p>';
-  recipeResultsEl.dataset.recipes = '[]';
+  currentRecipes = [];
   exportHtmlBtn.disabled = true;
   exportStatusEl.textContent = '레시피를 먼저 받아보세요.';
 
@@ -469,7 +645,13 @@ submitBtn.addEventListener('click', async () => {
   } catch (err) {
     statusEl.textContent = friendlyErrorMessage(err);
     recipeResultsEl.innerHTML = '<p class="empty-hint">레시피를 받아오지 못했어요.</p>';
+    retrySubmitBtn.hidden = false;
   } finally {
     submitBtn.disabled = false;
   }
+});
+
+retrySubmitBtn.addEventListener('click', () => {
+  retrySubmitBtn.hidden = true;
+  submitBtn.click();
 });

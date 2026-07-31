@@ -21,9 +21,13 @@ storage; that version was archived (see below) when the app pivoted to static-on
   when it can't find an `index.html` at the folder it's told to serve, which is exactly the bug
   that caused this layout change). Any change meant to reach production goes at the root next
   to these three files.
-- `planning/` — PRD documents written during earlier development steps, kept for historical
-  context. `Chef_PRD_Step3.md` (profiles/saved-recipe storage) describes a feature that was
-  since removed — see the note at the top of that file.
+- `docs/` — project documentation, not a deployed folder (the site lives at the repo root, see
+  above). Contains the PRD documents written during earlier development steps
+  (`Chef_PRD_Step3.md`, profiles/saved-recipe storage, describes a feature that was since
+  removed — see the note at the top of that file) plus `Development_Report.md`/`.html`, a
+  running history of how this project evolved. Update the report when making non-trivial
+  changes so it stays a useful reference — keep the Markdown as the source of truth and hand-
+  sync the HTML version's content (it doesn't build automatically from the Markdown).
 - `legacy-node-server/` — the earlier Node/Express version (`server.js`, `lib/store.js`,
   `package.json`, `.env`/`.env.example`) that proxied OpenRouter calls server-side and
   persisted profiles/recipes to local JSON files. Kept for reference only; not part of the

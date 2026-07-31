@@ -30,7 +30,8 @@ GitHub Pages로 바로 배포할 수 있습니다.
 
 - `index.html`, `style.css`, `app.js` — 실제 배포되는 정적 사이트. OpenRouter 호출은 전부
   `app.js`에서 브라우저가 직접 수행합니다.
-- `planning/` — 개발 과정에서 작성한 PRD 문서와 초기 기획 메모
+- `docs/` — 개발 과정 문서 모음: PRD 문서, 초기 기획 메모, 개발 히스토리를 담은
+  `Development_Report.md`/`.html`. 배포되는 사이트가 아니라 프로젝트 문서 보관용 폴더입니다.
 - `legacy-node-server/` — 이전에 사용하던 Node.js/Express 버전(프로필 생성, 서버 측 레시피
   저장·조회 기능 포함). 서버가 있는 환경에서 직접 호스팅하고 싶을 때 참고용으로 남겨둔 것으로,
   현재 배포 방식(GitHub Pages)에서는 사용하지 않습니다.
