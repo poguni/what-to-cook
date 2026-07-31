@@ -64,7 +64,7 @@ with any static file server, e.g. `npx serve .`.
   `innerHTML` — a minimal markdown-lite renderer (`renderMarkdownLite`) then re-adds a small,
   controlled set of tags (`<strong>`, `<ul>/<ol>/<li>`, `<p>`). Never widen that regex-based
   renderer to allow raw HTML through.
-- The sidebar's "오늘의 결과 HTML로 저장" button (`buildExportHtml`) bundles the uploaded photo
+- The sidebar's "오늘의 레시피 HTML로 저장" button (`buildExportHtml`) bundles the uploaded photo
   (already a base64 data URL, so it's self-contained), the ingredient list, and the parsed
   recipe cards into one standalone downloadable HTML file — entirely client-side. Downloaded
   filename is `WhatToCook_YYYY-MM-DD.html`.

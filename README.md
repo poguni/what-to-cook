@@ -10,7 +10,7 @@ GitHub Pages로 바로 배포할 수 있습니다.
 2. 왼쪽 패널에 본인의 [OpenRouter API 키](https://openrouter.ai/settings/keys) 입력 (이 브라우저
    세션의 `sessionStorage`에만 저장되고, 탭을 닫으면 사라집니다 — 어디에도 전송·저장되지 않습니다)
 3. 냉장고 사진을 올리거나 재료를 직접 입력
-4. 레시피 추천받기 → 결과를 확인하고 "오늘의 결과 HTML로 저장"으로 파일로 보관
+4. 레시피 추천받기 → 결과를 확인하고 "오늘의 레시피 HTML로 저장"으로 파일로 보관
 
 ## GitHub Pages로 배포하기
 

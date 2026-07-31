@@ -1,6 +1,8 @@
 // ---------- Elements ----------
 const dropzone = document.getElementById('dropzone');
 const photoInput = document.getElementById('photo');
+const photoCameraInput = document.getElementById('photoCamera');
+const cameraCaptureBtn = document.getElementById('cameraCaptureBtn');
 const photoPreview = document.getElementById('photoPreview');
 const photoStatusEl = document.getElementById('photoStatus');
 
@@ -590,6 +592,17 @@ dropzone.addEventListener('keydown', (e) => {
 photoInput.addEventListener('change', () => {
   const file = photoInput.files[0];
   if (file) handlePhotoFile(file);
+  photoInput.value = '';
+});
+
+// Separate camera-capture entry point (only meaningfully different from the
+// dropzone on mobile — `capture` hints the OS to skip the gallery/file
+// chooser and open the camera app directly).
+cameraCaptureBtn.addEventListener('click', () => photoCameraInput.click());
+photoCameraInput.addEventListener('change', () => {
+  const file = photoCameraInput.files[0];
+  if (file) handlePhotoFile(file);
+  photoCameraInput.value = '';
 });
 
 ['dragenter', 'dragover'].forEach((evt) => {

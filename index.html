@@ -43,7 +43,7 @@
       </div>
 
       <div class="field-group">
-        <button id="exportHtml" class="btn btn-ghost btn-block" disabled>📄 오늘의 결과 HTML로 저장</button>
+        <button id="exportHtml" class="btn btn-ghost btn-block" disabled>📄 오늘의 레시피 HTML로 저장</button>
         <p id="exportStatus" class="status-text">레시피를 먼저 받아보세요.</p>
       </div>
 
@@ -74,10 +74,12 @@
         <div class="dropzone-copy">
           <span class="dropzone-icon">📷</span>
           <p><strong>사진을 올리거나</strong> 이 영역에 끌어다 놓으세요</p>
-          <p class="dropzone-sub">모바일에서는 바로 촬영도 가능해요</p>
+          <p class="dropzone-sub">갤러리나 파일에서 선택할 수 있어요</p>
         </div>
       </div>
-      <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+      <button id="cameraCaptureBtn" class="btn btn-ghost btn-block camera-capture-btn" type="button">📷 카메라로 바로 촬영</button>
+      <input type="file" id="photo" accept="image/*" hidden>
+      <input type="file" id="photoCamera" accept="image/*" capture="environment" hidden>
       <p id="photoStatus" class="status-text"></p>
       <button id="photoRetryBtn" class="btn btn-ghost" type="button" hidden>🔄 다시 인식하기</button>
 
