@@ -325,16 +325,6 @@ button, input, select, textarea { font-family: inherit; }
 .dropzone p { margin: 4px 0; }
 .dropzone-sub { color: var(--ink-soft); font-size: 0.85rem; }
 
-.camera-capture-btn {
-  display: none;
-  margin-top: 10px;
-}
-/* Only meaningfully useful on touchscreens without a mouse — the dropzone's
-   plain file picker already covers desktop/trackpad devices. */
-@media (hover: none) and (pointer: coarse) {
-  .camera-capture-btn { display: block; }
-}
-
 .photo-preview {
   max-width: 100%;
   max-height: 180px;
