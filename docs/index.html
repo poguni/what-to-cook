@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" rel="stylesheet">
 <link rel="stylesheet" as="style" crossorigin
   href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="app-shell">
@@ -32,29 +32,13 @@
       <p class="eyebrow">MY KITCHEN</p>
 
       <div class="field-group">
-        <label for="nickname">닉네임</label>
-        <div class="input-row">
-          <input type="text" id="nickname" placeholder="예: 지훈">
-          <button id="startProfile" class="btn btn-primary btn-sm">시작</button>
-        </div>
-      </div>
-
-      <div class="field-group">
-        <label for="profileSelect">기존 프로필로 전환</label>
-        <select id="profileSelect"><option value="">-- 선택 --</option></select>
-      </div>
-
-      <p id="profileStatus" class="status-text">아직 프로필이 없어요. 닉네임을 정하고 시작해보세요.</p>
-
-      <div class="stat-card">
-        <span class="stat-number" id="savedCount">0</span>
-        <span class="stat-label">저장한 레시피</span>
-      </div>
-
-      <div class="field-group">
-        <label for="userApiKey">OpenRouter API Key (선택)</label>
+        <label for="userApiKey">OpenRouter API Key (필수)</label>
         <input type="password" id="userApiKey" placeholder="sk-or-v1-..." autocomplete="off">
-        <p class="hint-text">이 브라우저 세션에서만 사용돼요. sessionStorage에만 저장되고 서버·파일 어디에도 저장되지 않으며, 탭을 닫으면 사라져요.</p>
+        <p class="hint-text">
+          이 앱은 서버 없이 브라우저에서 OpenRouter를 직접 호출해요. 키는 이 브라우저 세션의
+          sessionStorage에만 저장되고, 어디로도 전송·저장되지 않으며 탭을 닫으면 사라져요.
+          <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">키 발급받기 ↗</a>
+        </p>
       </div>
 
       <div class="field-group">
@@ -65,9 +49,10 @@
       <div class="howto">
         <p class="eyebrow">이렇게 사용해요</p>
         <ol>
+          <li>API 키를 입력해요</li>
           <li>냉장고 사진을 올려요</li>
           <li>인식된 재료를 확인해요</li>
-          <li>레시피를 받고 저장해요</li>
+          <li>레시피를 받고 HTML로 저장해요</li>
         </ol>
       </div>
     </aside>
@@ -102,15 +87,9 @@
       <div id="recipeResults" class="recipe-grid">
         <p class="empty-hint">재료를 입력하고 추천을 받으면 여기에 레시피 카드가 나타나요.</p>
       </div>
-      <p id="saveStatus" class="status-text"></p>
-
-      <div class="divider-label"><span id="savedHeading">저장한 레시피</span></div>
-      <div id="savedList" class="recipe-grid">
-        <p class="empty-hint">프로필을 선택하면 저장된 레시피가 보여요.</p>
-      </div>
     </section>
   </div>
 
-  <script src="/app.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

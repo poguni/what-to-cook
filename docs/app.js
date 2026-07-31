@@ -1,10 +1,4 @@
 // ---------- Elements ----------
-const nicknameEl = document.getElementById('nickname');
-const startProfileBtn = document.getElementById('startProfile');
-const profileSelectEl = document.getElementById('profileSelect');
-const profileStatusEl = document.getElementById('profileStatus');
-const savedCountEl = document.getElementById('savedCount');
-
 const dropzone = document.getElementById('dropzone');
 const photoInput = document.getElementById('photo');
 const photoPreview = document.getElementById('photoPreview');
@@ -16,24 +10,28 @@ const statusEl = document.getElementById('status');
 
 const introEl = document.getElementById('intro');
 const recipeResultsEl = document.getElementById('recipeResults');
-const saveStatusEl = document.getElementById('saveStatus');
-const savedListEl = document.getElementById('savedList');
-const savedHeadingEl = document.getElementById('savedHeading');
 
 const exportHtmlBtn = document.getElementById('exportHtml');
 const exportStatusEl = document.getElementById('exportStatus');
 const userApiKeyEl = document.getElementById('userApiKey');
 
-let currentUser = null; // { id, nickname }
 let lastIngredients = [];
-let lastModel = null;
 let lastIntro = '';
 
+// ---------- OpenRouter (called directly from the browser — no backend) ----------
+const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const TEXT_MODEL = 'google/gemma-4-26b-a4b-it:free';
+const IMAGE_MODEL = 'google/gemma-4-26b-a4b-it:free';
+
+const RECIPE_PROMPT = (ingredients) =>
+  `다음 냉장고 재료로 만들 수 있는 요리 레시피를 2~3개 추천해줘. 각 레시피마다 요리 이름, 필요한 재료, 조리 순서, 예상 칼로리(1인분 기준, kcal), 만들기 난이도(쉬움/보통/어려움 중 하나)를 알려줘.\n\n재료: ${ingredients.join(', ')}`;
+
+const IMAGE_PROMPT =
+  '이 사진은 냉장고 또는 식재료 사진이야. 사진에 보이는 식재료 이름만 쉼표(,)로 구분해서 나열해줘. 설명이나 다른 문장은 붙이지 마. 식재료가 전혀 보이지 않으면 다른 말 없이 정확히 NONE 이라고만 답해줘.';
+
 // ---------- User-supplied OpenRouter API key ----------
-// Kept in sessionStorage only (never localStorage, never sent anywhere for
-// storage) — cleared automatically when the browser tab is closed. Sent as a
-// per-request header so the server can use it for a single upstream call
-// without ever writing it to disk or logs.
+// Kept in sessionStorage only (never localStorage, never sent to any server —
+// there is no server) — cleared automatically when the browser tab is closed.
 const API_KEY_SESSION_KEY = 'chefUserOpenRouterKey';
 
 function getUserApiKey() {
@@ -51,11 +49,44 @@ userApiKeyEl.addEventListener('input', () => {
   }
 });
 
-function apiHeaders() {
-  const headers = { 'Content-Type': 'application/json' };
-  const key = getUserApiKey();
-  if (key) headers['X-OpenRouter-Key'] = key;
-  return headers;
+// Calls OpenRouter directly with the visitor's own key. Retries once on a
+// 429 (the free-tier models share a rate-limit pool that gets hit often).
+async function callOpenRouter(model, messages, { retries = 2, delayMs = 3000 } = {}) {
+  const apiKey = getUserApiKey();
+  if (!apiKey) {
+    const err = new Error('NO_API_KEY');
+    err.code = 'NO_API_KEY';
+    throw err;
+  }
+
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(OPENROUTER_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ model, messages }),
+    });
+
+    if (response.ok) return response.json();
+
+    if (response.status === 429 && attempt < retries) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      continue;
+    }
+
+    const err = new Error('OPENROUTER_ERROR');
+    err.status = response.status;
+    throw err;
+  }
+}
+
+function friendlyErrorMessage(err) {
+  if (err.code === 'NO_API_KEY') return '왼쪽 패널에 OpenRouter API 키를 먼저 입력해주세요.';
+  if (err.status === 401) return 'API 키가 유효하지 않습니다. 키를 확인해주세요.';
+  if (err.status === 429) return '요청이 많아 잠시 제한됐어요. 잠시 후 다시 시도해주세요.';
+  return '요청에 실패했습니다. 잠시 후 다시 시도해주세요.';
 }
 
 // ---------- Utilities ----------
@@ -164,9 +195,9 @@ function extractRecipeMeta(text) {
   return { title, calorie, difficulty, body: bodyLines.join('\n').trim() };
 }
 
-// Splits the full free-text /api/recipe response into individual recipe
-// cards on "### N. 제목"-style headings. If the model didn't use that
-// format, everything falls back into a single card.
+// Splits the full free-text recipe response into individual recipe cards on
+// "### N. 제목"-style headings. If the model didn't use that format,
+// everything falls back into a single card.
 function parseRecipeResponse(raw) {
   const chunks = raw.split(/\n(?=#{1,4}\s*\d+[.).]?\s)/).map((s) => s.trim()).filter(Boolean);
 
@@ -195,113 +226,6 @@ function tagRowHtml(calorie, difficulty) {
   return `<div class="tag-row">${calTag}${diffTag}</div>`;
 }
 
-function cardToSavedText(r) {
-  let text = `### ${r.title}\n`;
-  if (r.calorie) text += `예상 칼로리: ${r.calorie}\n`;
-  if (r.difficulty) text += `만들기 난이도: ${r.difficulty}\n`;
-  text += `\n${r.body}`;
-  return text;
-}
-
-// ---------- Profile ----------
-function setCurrentUser(user) {
-  currentUser = user;
-  if (user) {
-    localStorage.setItem('chefUserId', user.id);
-    localStorage.setItem('chefNickname', user.nickname);
-    profileStatusEl.textContent = `${user.nickname}님, 안녕하세요!`;
-  } else {
-    localStorage.removeItem('chefUserId');
-    localStorage.removeItem('chefNickname');
-    profileStatusEl.textContent = '아직 프로필이 없어요. 닉네임을 정하고 시작해보세요.';
-  }
-  loadSavedRecipes();
-}
-
-async function loadProfiles() {
-  const res = await fetch('/api/profiles');
-  const users = await res.json();
-  profileSelectEl.innerHTML = '<option value="">-- 선택 --</option>' +
-    users.map((u) => `<option value="${u.id}">${escapeHtml(u.nickname)}</option>`).join('');
-  if (currentUser) profileSelectEl.value = currentUser.id;
-}
-
-startProfileBtn.addEventListener('click', async () => {
-  const nickname = nicknameEl.value.trim();
-  if (!nickname) {
-    profileStatusEl.textContent = '닉네임을 입력해주세요.';
-    return;
-  }
-
-  const res = await fetch('/api/profiles', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nickname }),
-  });
-  const user = await res.json();
-
-  if (!res.ok) {
-    profileStatusEl.textContent = user.error || '프로필 생성에 실패했습니다.';
-    return;
-  }
-
-  setCurrentUser(user);
-  await loadProfiles();
-});
-
-profileSelectEl.addEventListener('change', () => {
-  const userId = profileSelectEl.value;
-  if (!userId) {
-    setCurrentUser(null);
-    return;
-  }
-  const nickname = profileSelectEl.options[profileSelectEl.selectedIndex].textContent;
-  setCurrentUser({ id: userId, nickname });
-});
-
-// ---------- Saved recipes ----------
-async function loadSavedRecipes() {
-  if (!currentUser) {
-    savedHeadingEl.textContent = '저장한 레시피';
-    savedListEl.innerHTML = '<p class="empty-hint">프로필을 선택하면 저장된 레시피가 보여요.</p>';
-    savedCountEl.textContent = '0';
-    return;
-  }
-
-  const res = await fetch(`/api/profiles/${currentUser.id}/recipes`);
-  const recipes = await res.json();
-
-  savedCountEl.textContent = String(recipes.length);
-  savedHeadingEl.textContent = `저장한 레시피 (${recipes.length})`;
-
-  if (recipes.length === 0) {
-    savedListEl.innerHTML = '<p class="empty-hint">아직 저장된 레시피가 없어요.</p>';
-    return;
-  }
-
-  savedListEl.innerHTML = recipes.map((r) => {
-    const meta = extractRecipeMeta(r.body);
-    return `
-      <article class="recipe-card" data-id="${r.id}">
-        <h3>${escapeHtml(r.title)}</h3>
-        ${tagRowHtml(meta.calorie, meta.difficulty)}
-        <div class="saved-meta">재료: ${escapeHtml(r.ingredients.join(', '))} · ${new Date(r.createdAt).toLocaleDateString()}</div>
-        <div class="recipe-body">${renderMarkdownLite(meta.body)}</div>
-        <div class="recipe-card-actions">
-          <button class="delete-recipe" data-id="${r.id}">삭제하기</button>
-        </div>
-      </article>
-    `;
-  }).join('');
-}
-
-savedListEl.addEventListener('click', async (e) => {
-  if (!e.target.classList.contains('delete-recipe')) return;
-  const recipeId = e.target.dataset.id;
-  await fetch(`/api/profiles/${currentUser.id}/recipes/${recipeId}`, { method: 'DELETE' });
-  loadSavedRecipes();
-});
-
 // ---------- Current recipe results ----------
 function renderRecipeResults(raw) {
   const { intro, recipes } = parseRecipeResponse(raw);
@@ -309,14 +233,11 @@ function renderRecipeResults(raw) {
 
   introEl.textContent = intro;
 
-  recipeResultsEl.innerHTML = recipes.map((r, idx) => `
-    <article class="recipe-card" data-idx="${idx}">
+  recipeResultsEl.innerHTML = recipes.map((r) => `
+    <article class="recipe-card">
       <h3>${escapeHtml(r.title)}</h3>
       ${tagRowHtml(r.calorie, r.difficulty)}
       <div class="recipe-body">${renderMarkdownLite(r.body)}</div>
-      <div class="recipe-card-actions">
-        <button class="btn btn-ghost save-recipe" data-idx="${idx}">이 레시피 저장하기</button>
-      </div>
     </article>
   `).join('');
 
@@ -432,43 +353,6 @@ exportHtmlBtn.addEventListener('click', () => {
   exportStatusEl.textContent = '파일로 저장했어요.';
 });
 
-recipeResultsEl.addEventListener('click', async (e) => {
-  if (!e.target.classList.contains('save-recipe')) return;
-
-  if (!currentUser) {
-    saveStatusEl.textContent = '먼저 프로필을 만들거나 선택해주세요.';
-    return;
-  }
-
-  const recipes = JSON.parse(recipeResultsEl.dataset.recipes || '[]');
-  const recipe = recipes[Number(e.target.dataset.idx)];
-  if (!recipe) return;
-
-  e.target.disabled = true;
-  saveStatusEl.textContent = '저장하는 중...';
-
-  const res = await fetch(`/api/profiles/${currentUser.id}/recipes`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      title: recipe.title,
-      ingredients: lastIngredients,
-      body: cardToSavedText(recipe),
-      sourceModel: lastModel,
-    }),
-  });
-  const data = await res.json();
-
-  e.target.disabled = false;
-  if (!res.ok) {
-    saveStatusEl.textContent = data.error || '저장에 실패했습니다.';
-    return;
-  }
-
-  saveStatusEl.textContent = `"${recipe.title}" 저장했어요.`;
-  loadSavedRecipes();
-});
-
 // ---------- Photo upload ----------
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -485,6 +369,11 @@ async function handlePhotoFile(file) {
     return;
   }
 
+  if (!getUserApiKey()) {
+    photoStatusEl.textContent = '왼쪽 패널에 OpenRouter API 키를 먼저 입력해주세요.';
+    return;
+  }
+
   photoStatusEl.textContent = '사진에서 재료를 인식하는 중...';
 
   try {
@@ -492,27 +381,30 @@ async function handlePhotoFile(file) {
     photoPreview.src = dataUrl;
     photoPreview.hidden = false;
 
-    const res = await fetch('/api/recognize-ingredients', {
-      method: 'POST',
-      headers: apiHeaders(),
-      body: JSON.stringify({ image: dataUrl }),
-    });
-    const data = await res.json();
+    const data = await callOpenRouter(IMAGE_MODEL, [
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: IMAGE_PROMPT },
+          { type: 'image_url', image_url: { url: dataUrl } },
+        ],
+      },
+    ]);
 
-    if (!res.ok) {
-      photoStatusEl.textContent = data.error || '재료 인식에 실패했습니다.';
-      return;
-    }
+    const raw = (data.choices?.[0]?.message?.content ?? '').trim();
+    const ingredients = raw.toUpperCase() === 'NONE'
+      ? []
+      : raw.split(',').map((s) => s.trim()).filter(Boolean);
 
-    if (data.ingredients.length === 0) {
+    if (ingredients.length === 0) {
       photoStatusEl.textContent = '사진에서 식재료를 인식하지 못했습니다. 다른 사진으로 시도해보거나 재료를 직접 입력해주세요.';
       return;
     }
 
-    ingredientsEl.value = data.ingredients.join(', ');
-    photoStatusEl.textContent = `${data.ingredients.length}개 재료를 인식했어요. 필요하면 수정 후 추천받으세요.`;
+    ingredientsEl.value = ingredients.join(', ');
+    photoStatusEl.textContent = `${ingredients.length}개 재료를 인식했어요. 필요하면 수정 후 추천받으세요.`;
   } catch (err) {
-    photoStatusEl.textContent = '서버에 연결할 수 없습니다.';
+    photoStatusEl.textContent = friendlyErrorMessage(err);
   }
 }
 
@@ -554,48 +446,30 @@ submitBtn.addEventListener('click', async () => {
     return;
   }
 
+  if (!getUserApiKey()) {
+    statusEl.textContent = '왼쪽 패널에 OpenRouter API 키를 먼저 입력해주세요.';
+    return;
+  }
+
   submitBtn.disabled = true;
   statusEl.textContent = '레시피를 생각하는 중...';
   introEl.textContent = '';
   recipeResultsEl.innerHTML = '<p class="empty-hint">레시피를 만들고 있어요...</p>';
   recipeResultsEl.dataset.recipes = '[]';
-  saveStatusEl.textContent = '';
   exportHtmlBtn.disabled = true;
   exportStatusEl.textContent = '레시피를 먼저 받아보세요.';
 
   try {
-    const res = await fetch('/api/recipe', {
-      method: 'POST',
-      headers: apiHeaders(),
-      body: JSON.stringify({ ingredients }),
-    });
-    const data = await res.json();
-
-    if (!res.ok) {
-      statusEl.textContent = data.error || '오류가 발생했습니다.';
-      recipeResultsEl.innerHTML = '<p class="empty-hint">레시피를 받아오지 못했어요.</p>';
-      return;
-    }
+    const data = await callOpenRouter(TEXT_MODEL, [{ role: 'user', content: RECIPE_PROMPT(ingredients) }]);
+    const recipe = data.choices?.[0]?.message?.content ?? '레시피를 생성하지 못했습니다.';
 
     statusEl.textContent = '';
     lastIngredients = ingredients;
-    lastModel = data.model;
-    renderRecipeResults(data.recipe);
+    renderRecipeResults(recipe);
   } catch (err) {
-    statusEl.textContent = '서버에 연결할 수 없습니다.';
+    statusEl.textContent = friendlyErrorMessage(err);
     recipeResultsEl.innerHTML = '<p class="empty-hint">레시피를 받아오지 못했어요.</p>';
   } finally {
     submitBtn.disabled = false;
   }
 });
-
-// ---------- Init ----------
-(async () => {
-  await loadProfiles();
-  const savedId = localStorage.getItem('chefUserId');
-  const savedNickname = localStorage.getItem('chefNickname');
-  if (savedId && savedNickname) {
-    setCurrentUser({ id: savedId, nickname: savedNickname });
-    profileSelectEl.value = savedId;
-  }
-})();
